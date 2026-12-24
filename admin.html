@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GamplayX Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-[#0a1730] text-white font-sans min-h-screen p-4 pb-16">
+  <div class="max-w-md mx-auto space-y-6">
+    <div class="flex justify-between items-center border-b border-white/10 pb-3">
+      <h1 class="text-xl font-extrabold text-yellow-400">GamplayX <span class="text-white">Admin</span></h1>
+      <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">PRO CONTROL</span>
+    </div>
+
+    <!-- 1. CREATE TOURNAMENT -->
+    <form id="addForm" class="bg-[#10203d] border border-white/10 rounded-2xl p-4 space-y-3 shadow-lg">
+      <h2 class="font-bold text-sm text-cyan-300"><i class="fa-solid fa-plus-circle mr-1"></i> Create New Tournament</h2>
+      <input id="title" type="text" placeholder="Match Title (e.g. BR Squad #1)" required class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+      <input id="imageUrl" type="text" placeholder="Banner Image URL (https://...jpg/png)" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+      
+      <div class="grid grid-cols-2 gap-2">
+        <select id="mode" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm">
+          <option value="BR">BR Match</option>
+          <option value="CS">Clash Squad</option>
+          <option value="LW">Lone Wolf</option>
+          <option value="SOLO">Solo Survival</option>
+        </select>
+        <input id="map" type="text" placeholder="Map (Bermuda)" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <input id="entry" type="text" placeholder="Entry ₹" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+        <input id="prize" type="text" placeholder="Prize ₹" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+        <input id="perKill" type="text" placeholder="Kill ₹" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+      </div>
+
+      <input id="time" type="text" placeholder="Time (e.g. 8:00 PM Today)" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+      
+      <div class="grid grid-cols-2 gap-2">
+        <input id="roomId" type="text" placeholder="Room ID" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+        <input id="roomPass" type="text" placeholder="Password" class="bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+      </div>
+
+      <input id="joinLink" type="text" placeholder="Join / WhatsApp Link" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm" />
+      <textarea id="resultNote" rows="2" placeholder="Result Note (Optional: e.g. Player X device check karaye)" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3 py-2 text-sm outline-none focus:border-cyan-400"></textarea>
+
+      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-sm">Publish Tournament</button>
+    </form>
+
+    <!-- 2. MANAGE TOURNAMENTS (BAN / RESULT NOTE / IMAGE / DELETE) -->
+    <div>
+      <h2 class="text-xs uppercase font-bold text-gray-300 mb-2.5">Manage Tournaments</h2>
+      <div id="adminMatches" class="space-y-3"></div>
+    </div>
+
+    <!-- 3. MANAGE USERS (DEPOSIT + / -, WIN + / -, STATS, BAN) -->
+    <div>
+      <h2 class="text-xs uppercase font-bold text-gray-300 mb-2.5">Manage Users & Wallet</h2>
+      <div id="adminUsers" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDtR62TpUfIvOiwOW6dzesTGn4-aaW9CrI",
+      databaseURL: "https://tournament-a-87c61-default-rtdb.firebaseio.com",
+      projectId: "tournament-a-87c61",
+      storageBucket: "tournament-a-87c61.firebasestorage.app",
+      messagingSenderId: "324656272497",
+      appId: "1:324656272497:android:cb94df7652bcf0cfabb7d0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Add New Match
+    document.getElementById("addForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await push(ref(db, "tournaments"), {
+        title: document.getElementById("title").value,
+        imageUrl: document.getElementById("imageUrl").value.trim(),
+        mode: document.getElementById("mode").value,
+        map: document.getElementById("map").value,
+        entry: document.getElementById("entry").value,
+        prize: document.getElementById("prize").value,
+        perKill: document.getElementById("perKill").value,
+        time: document.getElementById("time").value,
+        roomId: document.getElementById("roomId").value,
+        roomPass: document.getElementById("roomPass").value,
+        joinLink: document.getElementById("joinLink").value,
+        resultNote: document.getElementById("resultNote").value.trim(),
+        status: "active"
+      });
+      e.target.reset();
+      alert("Tournament Live Ho Gaya!");
+    };
+
+    // Load & Manage Tournaments
+    onValue(ref(db, "tournaments"), (snap) => {
+      const box = document.getElementById("adminMatches");
+      box.innerHTML = "";
+      if (!snap.exists()) {
+        box.innerHTML = `<p class="text-xs text-gray-400">Abhi koi tournament nahi hai.</p>`;
+        return;
+      }
+      const data = snap.val();
+      Object.keys(data).reverse().forEach((id) => {
+        const m = data[id];
+        const isBanned = m.status === "banned";
+        const div = document.createElement("div");
+        div.className = "bg-[#10203d] border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs";
+        div.innerHTML = `
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <p class="font-bold text-sm text-white">${m.title} ${isBanned ? '<span class="text-[10px] bg-red-600 px-1.5 py-0.5 rounded ml-1">BANNED</span>' : '<span class="text-[10px] bg-emerald-600 px-1.5 py-0.5 rounded ml-1">ACTIVE</span>'}</p>
+              <p class="text-gray-400">${m.mode} • Entry ₹${m.entry || 0} • Prize ₹${m.prize || 0}</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-id="${id}" data-status="${isBanned ? 'active' : 'banned'}" class="ban-match-btn ${isBanned ? 'bg-emerald-600' : 'bg-amber-600'} text-white px-2.5 py-1 rounded font-bold">
+                ${isBanned ? 'Unban' : 'Ban'}
+              </button>
+              <button data-id="${id}" class="del-match-btn bg-red-600/20 text-red-400 border border-red-500/30 px-2.5 py-1 rounded font-bold">Del</button>
+            </div>
+          </div>
+
+          <input id="img-${id}" type="text" value="${m.imageUrl || ''}" placeholder="Banner Image URL" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2.5 py-1.5 text-xs" />
+          <textarea id="note-${id}" rows="2" placeholder="Result Note (e.g. Ye banda device check karaye)" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2.5 py-1.5 text-xs">${m.resultNote || ''}</textarea>
+          <button data-id="${id}" class="save-match-btn w-full bg-cyan-500 text-[#0a1730] font-bold py-1.5 rounded-lg">Save Note & Image</button>
+        `;
+        box.appendChild(div);
+      });
+
+      document.querySelectorAll(".save-match-btn").forEach((b) => {
+        b.onclick = () => {
+          const id = b.dataset.id;
+          update(ref(db, "tournaments/" + id), {
+            resultNote: document.getElementById("note-" + id).value.trim(),
+            imageUrl: document.getElementById("img-" + id).value.trim()
+          });
+          alert("Result Note & Image Updated!");
+        };
+      });
+
+      document.querySelectorAll(".ban-match-btn").forEach((b) => {
+        b.onclick = () => {
+          update(ref(db, "tournaments/" + b.dataset.id), { status: b.dataset.status });
+        };
+      });
+
+      document.querySelectorAll(".del-match-btn").forEach((b) => {
+        b.onclick = () => remove(ref(db, "tournaments/" + b.dataset.id));
+      });
+    });
+
+    // Load & Manage Users
+    onValue(ref(db, "users"), (snap) => {
+      const box = document.getElementById("adminUsers");
+      box.innerHTML = "";
+      if (!snap.exists()) {
+        box.innerHTML = `<p class="text-xs text-gray-400">Abhi koi user register nahi hai.</p>`;
+        return;
+      }
+      const data = snap.val();
+      Object.keys(data).forEach((uid) => {
+        const u = data[uid];
+        const dep = Number(u.depositBalance ?? u.balance ?? 0);
+        const win = Number(u.winBalance ?? 0);
+        const isBanned = u.banned === true;
+
+        const div = document.createElement("div");
+        div.className = "bg-[#10203d] border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs";
+        div.innerHTML = `
+          <div class="flex justify-between items-start gap-2">
+            <div class="truncate">
+              <p class="font-bold text-sm text-white truncate">${u.name || 'Player'} ${isBanned ? '<span class="text-[10px] bg-red-600 px-1.5 py-0.5 rounded ml-1">BANNED</span>' : ''}</p>
+              <p class="text-gray-400 truncate">${u.email} • IGN: ${u.ign || '-'}</p>
+            </div>
+            <button data-uid="${uid}" data-ban="${!isBanned}" class="ban-user-btn ${isBanned ? 'bg-emerald-600' : 'bg-red-600'} text-white px-2.5 py-1 rounded font-bold shrink-0">
+              ${isBanned ? 'Unban' : 'Ban User'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-gray-400">Deposit Balance (₹)</label>
+              <input id="dep-${uid}" type="number" value="${dep}" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2 py-1.5 text-center font-bold text-emerald-400" />
+            </div>
+            <div>
+              <label class="text-[10px] text-gray-400">Win Balance (₹)</label>
+              <input id="win-${uid}" type="number" value="${win}" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2 py-1.5 text-center font-bold text-yellow-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-gray-400">Matches Played</label>
+              <input id="mp-${uid}" type="number" value="${u.matchesPlayed || 0}" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2 py-1 text-center" />
+            </div>
+            <div>
+              <label class="text-[10px] text-gray-400">Total Kills</label>
+              <input id="tk-${uid}" type="number" value="${u.totalKills || 0}" class="w-full bg-[#071124] border border-blue-900 rounded-lg px-2 py-1 text-center" />
+            </div>
+          </div>
+
+          <button data-uid="${uid}" class="save-user-btn w-full bg-emerald-500 text-[#0a1730] font-bold py-1.5 rounded-lg">Save User Changes</button>
+        `;
+        box.appendChild(div);
+      });
+
+      document.querySelectorAll(".save-user-btn").forEach((b) => {
+        b.onclick = () => {
+          const uid = b.dataset.uid;
+          const depVal = Number(document.getElementById("dep-" + uid).value) || 0;
+          const winVal = Number(document.getElementById("win-" + uid).value) || 0;
+          update(ref(db, "users/" + uid), {
+            depositBalance: depVal,
+            balance: depVal,
+            winBalance: winVal,
+            matchesPlayed: Number(document.getElementById("mp-" + uid).value) || 0,
+            totalKills: Number(document.getElementById("tk-" + uid).value) || 0
+          });
+          alert("User Balance & Stats Updated!");
+        };
+      });
+
+      document.querySelectorAll(".ban-user-btn").forEach((b) => {
+        b.onclick = () => {
+          const isBan = b.dataset.ban === "true";
+          update(ref(db, "users/" + b.dataset.uid), { banned: isBan });
+        };
+      });
+    });
+  </script>
+</body>
+</html>
