@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GamplayX Arena</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { background: #0a1730; color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+    .header-bg { background: linear-gradient(180deg, #0d2144 0%, #09172e 100%); }
+    .navy-card { background: #10203d; border: 1px solid rgba(255,255,255,0.08); }
+    .room-box { background: linear-gradient(145deg, #0d1b33, #071224); border: 1px solid rgba(56,189,248,0.3); }
+    .pill { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #1f2937; }
+    .hidden-s { display: none !important; }
+    .tab-active { border-bottom: 3px solid #ffffff; color: #ffffff; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="min-h-screen flex flex-col justify-center px-5 max-w-md mx-auto">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-600/20 border border-blue-400/40 flex items-center justify-center">
+        <i class="fa-solid fa-gamepad text-3xl text-yellow-400"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold">GamplayX <span class="text-yellow-400">Arena</span></h1>
+    </div>
+    <div class="navy-card rounded-2xl p-5">
+      <div class="flex mb-4 bg-[#071124] rounded-xl p-1">
+        <button id="tabLogin" class="flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white">Login</button>
+        <button id="tabSignup" class="flex-1 py-2 text-sm font-bold rounded-lg text-gray-400">Sign Up</button>
+      </div>
+      <form id="authForm" class="space-y-3">
+        <div id="signupFields" class="hidden space-y-3">
+          <input id="regName" type="text" placeholder="Username" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="regIgn" type="text" placeholder="Free Fire IGN" class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <input id="authEmail" type="email" placeholder="Email Address" required class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3.5 py-2.5 text-sm" />
+        <input id="authPass" type="password" placeholder="Password" required class="w-full bg-[#071124] border border-blue-900 rounded-xl px-3.5 py-2.5 text-sm" />
+        <p id="authError" class="text-xs text-red-400 hidden"></p>
+        <button id="authSubmitBtn" type="submit" class="w-full bg-blue-600 font-bold py-3 rounded-xl text-sm">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen" class="hidden-s max-w-md mx-auto">
+
+    <!-- MAIN HEADER (Home) -->
+    <header id="mainHeader" class="sticky top-0 z-30 header-bg px-4 py-3 flex justify-between items-center shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-blue-600 border-2 border-yellow-400 flex items-center justify-center"><i class="fa-solid fa-gamepad text-white text-sm"></i></div>
+        <h1 class="font-extrabold text-lg">GamplayX Arena</h1>
+      </div>
+      <div class="bg-[#091529] border border-yellow-400/50 rounded-full px-3 py-1 flex items-center gap-1.5 text-xs font-bold">
+        <span class="w-4 h-4 rounded-full bg-yellow-400 text-[#0a1730] flex items-center justify-center text-[10px]">₹</span>
+        <span id="topTotalBal">0</span>
+      </div>
+    </header>
+
+    <!-- 1. HOME SCREEN (Photo 2 Style) -->
+    <section id="screen-home" class="p-3.5 space-y-5">
+      <!-- My Matches Quick Cards -->
+      <div>
+        <h3 class="text-center font-bold text-base mb-3">My Matches</h3>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="openCategoryPage('ALL', 'ongoing')" class="bg-white text-gray-800 rounded-xl p-3 flex flex-col items-center shadow">
+            <div class="w-11 h-11 rounded-lg bg-emerald-400 text-white flex items-center justify-center mb-1.5"><i class="fa-solid fa-rotate text-lg"></i></div>
+            <span class="text-xs font-semibold">Ongoing</span>
+          </button>
+          <button onclick="openCategoryPage('ALL', 'upcoming')" class="bg-white text-gray-800 rounded-xl p-3 flex flex-col items-center shadow">
+            <div class="w-11 h-11 rounded-lg bg-sky-400 text-white flex items-center justify-center mb-1.5"><i class="fa-regular fa-calendar text-lg"></i></div>
+            <span class="text-xs font-semibold">Upcoming</span>
+          </button>
+          <button onclick="openCategoryPage('ALL', 'completed')" class="bg-white text-gray-800 rounded-xl p-3 flex flex-col items-center shadow">
+            <div class="w-11 h-11 rounded-lg bg-emerald-500 text-white flex items-center justify-center mb-1.5"><i class="fa-solid fa-check-square text-lg"></i></div>
+            <span class="text-xs font-semibold">Completed</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Esports Games Categories Grid (Dynamic from Admin) -->
+      <div>
+        <h3 class="font-bold text-base mb-3">Esports Games</h3>
+        <div id="dynamicSectionsGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 2. CATEGORY CONTESTS SCREEN (Photo 1 Style) -->
+    <section id="screen-category" class="hidden-s min-h-screen bg-[#0a1730]">
+      <!-- Top Bar -->
+      <div class="sticky top-0 z-30 header-bg px-4 py-3.5 flex items-center gap-3 shadow">
+        <button onclick="goHome()" class="text-white text-xl p-1"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="leading-tight">
+          <h2 id="catPageTitle" class="font-extrabold text-base uppercase">CATEGORY</h2>
+          <p class="text-xs font-semibold text-gray-200">Contests</p>
+        </div>
+      </div>
+
+      <!-- 3 Tabs: Ongoing / Upcoming / Resulted -->
+      <div class="grid grid-cols-3 bg-[#09172e] text-center text-sm font-bold text-gray-400 sticky top-[64px] z-20 border-b border-white/10">
+        <button id="catTab-ongoing" onclick="switchCatTab('ongoing')" class="py-3">Ongoing</button>
+        <button id="catTab-upcoming" onclick="switchCatTab('upcoming')" class="py-3 tab-active">Upcoming</button>
+        <button id="catTab-completed" onclick="switchCatTab('completed')" class="py-3">Resulted</button>
+      </div>
+
+      <!-- White Match Cards List -->
+      <div id="catMatchesList" class="p-3.5 space-y-4"></div>
+    </section>
+
+    <!-- 3. MATCH DETAIL SCREEN (Description + Joined Member + Room ID/Pass after join) -->
+    <section id="screen-detail" class="hidden-s min-h-screen bg-white text-gray-900 pb-24">
+      <div class="sticky top-0 z-30 bg-[#1f2f35] text-white px-3 py-3 flex items-center gap-3">
+        <button onclick="closeDetail()" class="text-lg p-1"><i class="fa-solid fa-arrow-left"></i></button>
+        <h2 id="detTopTitle" class="font-extrabold text-sm uppercase truncate">Match Details</h2>
+      </div>
+
+      <div id="detBannerWrap" class="w-full h-44 bg-gray-900 overflow-hidden">
+        <img id="detBannerImg" src="" alt="Banner" class="w-full h-full object-cover" />
+      </div>
+
+      <div class="grid grid-cols-2 bg-black text-white text-xs font-bold uppercase text-center sticky top-[52px] z-20">
+        <button id="subTabDesc" onclick="switchDetailTab('desc')" class="py-3 border-b-2 border-cyan-400 text-cyan-300">DESCRIPTION</button>
+        <button id="subTabMembers" onclick="switchDetailTab('members')" class="py-3 border-b-2 border-transparent text-gray-300">JOINED MEMBER</button>
+      </div>
+
+      <div id="detTabDesc" class="p-4 space-y-4">
+        <h3 id="detMatchTitle" class="text-lg font-extrabold text-[#2b6cb0] leading-snug">Match Title</h3>
+        <div class="flex flex-wrap gap-2">
+          <div class="pill">Type: <strong id="detType">BR</strong></div>
+          <div class="pill">Version: <strong>TPP</strong></div>
+          <div class="pill">Map: <strong id="detMap">BERMUDA</strong></div>
+          <div class="pill">Match Type: <strong id="detPaid">PAID</strong></div>
+          <div class="pill">Entry Fee: <strong id="detEntry">₹0</strong></div>
+          <div class="pill w-full">Schedule: <strong id="detSchedule">TBA</strong></div>
+        </div>
+
+        <div>
+          <h4 class="font-extrabold text-sm text-[#2b6cb0] mb-1">Prize Details</h4>
+          <p id="detPrizeText" class="text-sm font-bold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl p-3"></p>
+        </div>
+
+        <!-- Room ID & Pass (Visible only after joining) -->
+        <div id="detRoomUnlocked" class="hidden-s room-box rounded-2xl p-4 text-white space-y-3 relative overflow-hidden">
+          <div class="absolute inset-0 flex flex-col items-center justify-center opacity-10 pointer-events-none">
+            <i class="fa-solid fa-gamepad text-6xl text-cyan-400"></i>
+            <span class="text-xl font-black tracking-widest">GAMPLAYX ARENA</span>
+          </div>
+          <p class="text-[11px] font-bold uppercase text-cyan-300 text-center relative z-10">Room ID & Password</p>
+          <div id="roomEmptyMsg" class="text-center text-sm font-bold py-2 relative z-10">Room id and Password will be display here</div>
+          <div id="roomValuesBox" class="hidden-s space-y-2 relative z-10">
+            <div class="bg-[#081529] border border-cyan-500/40 rounded-xl p-2.5 flex justify-between items-center text-xs">
+              <span class="font-bold">Room = <span id="detRoomId" class="text-cyan-300"></span></span>
+              <button onclick="copyText('detRoomId')" class="bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded font-bold">COPY</button>
+            </div>
+            <div class="bg-[#081529] border border-cyan-500/40 rounded-xl p-2.5 flex justify-between items-center text-xs">
+              <span class="font-bold">Password = <span id="detRoomPass" class="text-cyan-300"></span></span>
+              <button onclick="copyText('detRoomPass')" class="bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded font-bold">COPY</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="detResultBox" class="hidden-s bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">
+          <strong>Result Note:</strong> <span id="detResultText"></span>
+        </div>
+
+        <div class="space-y-2 text-xs text-gray-800 leading-relaxed pt-2 border-t">
+          <h4 class="font-extrabold text-sm text-[#2b6cb0]">About This Match</h4>
+          <p class="font-bold">Instructions Before Joining:</p>
+          <p>❌ Team-Up Strictly Not Allowed</p>
+          <p>❌ Unregistered Players Not Allowed</p>
+          <p>✔️ Screen Recording Recommended</p>
+        </div>
+      </div>
+
+      <div id="detTabMembers" class="hidden-s p-4 space-y-2">
+        <div id="joinedMembersList" class="space-y-2 text-sm font-bold text-gray-900"></div>
+      </div>
+
+      <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 p-3 z-30">
+        <button id="detJoinActionBtn" onclick="joinCurrentMatch()" class="w-full bg-blue-600 text-white font-extrabold py-3 rounded-xl text-sm uppercase shadow">
+          Join Match
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDtR62TpUfIvOiwOW6dzesTGn4-aaW9CrI",
+      authDomain: "tournament-a-87c61.firebaseapp.com",
+      databaseURL: "https://tournament-a-87c61-default-rtdb.firebaseio.com",
+      projectId: "tournament-a-87c61",
+      storageBucket: "tournament-a-87c61.firebasestorage.app",
+      messagingSenderId: "324656272497",
+      appId: "1:324656272497:android:cb94df7652bcf0cfabb7d0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let currentUser = null;
+    let userProfile = {};
+    let isSignup = false;
+    let sectionsMap = {};
+    let matchesMap = {};
+    let activeCatId = "ALL";
+    let activeCatTab = "upcoming";
+    let activeMatchId = null;
+
+    // Auth UI
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    tabLogin.onclick = () => { isSignup = false; tabLogin.className="flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white"; tabSignup.className="flex-1 py-2 text-sm font-bold rounded-lg text-gray-400"; document.getElementById("signupFields").classList.add("hidden"); document.getElementById("authSubmitBtn").textContent="Login"; };
+    tabSignup.onclick = () => { isSignup = true; tabSignup.className="flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white"; tabLogin.className="flex-1 py-2 text-sm font-bold rounded-lg text-gray-400"; document.getElementById("signupFields").classList.remove("hidden"); document.getElementById("authSubmitBtn").textContent="Create Account"; };
+
+    document.getElementById("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value.trim();
+      try {
+        if (isSignup) {
+          const c = await createUserWithEmailAndPassword(auth, email, pass);
+          await set(ref(db, "users/" + c.user.uid), { name: document.getElementById("regName").value || "Player", ign: document.getElementById("regIgn").value || "Player", email, depositBalance: 0, winBalance: 0 });
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        const el = document.getElementById("authError");
+        el.textContent = err.message.replace("Firebase:", "");
+        el.classList.remove("hidden");
+      }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("authScreen").classList.add("hidden-s");
+        document.getElementById("appScreen").classList.remove("hidden-s");
+        onValue(ref(db, "users/" + user.uid), (s) => {
+          userProfile = s.val() || {};
+          document.getElementById("topTotalBal").textContent = (Number(userProfile.depositBalance||0) + Number(userProfile.winBalance||0));
+        });
+        onValue(ref(db, "sections"), (s) => { sectionsMap = s.val() || {}; renderSections(); });
+        onValue(ref(db, "tournaments"), (s) => {
+          matchesMap = s.val() || {};
+          renderSections();
+          renderCategoryMatches();
+          if (activeMatchId) refreshDetailView();
+        });
+      }
+    });
+
+    function getMatchPhase(m) {
+      if (m.manualStatus === "banned") return "banned";
+      if (m.manualStatus === "completed") return "completed";
+      if (m.manualStatus === "ongoing") return "ongoing";
+      if (m.startTimestamp && Date.now() >= Number(m.startTimestamp)) return "ongoing";
+      return "upcoming";
+    }
+
+    // Home Categories Grid (Photo 2)
+    function renderSections() {
+      const grid = document.getElementById("dynamicSectionsGrid");
+      const secIds = Object.keys(sectionsMap);
+      if (!secIds.length) {
+        grid.innerHTML = `<p class="col-span-2 text-xs text-gray-400 text-center py-6 navy-card rounded-xl">Abhi Admin ne koi category add nahi ki hai.</p>`;
+        return;
+      }
+      grid.innerHTML = secIds.map(sid => {
+        const s = sectionsMap[sid];
+        const count = Object.values(matchesMap).filter(m => m.sectionId === sid && getMatchPhase(m) !== "banned" && getMatchPhase(m) !== "completed").length;
+        return `
+          <div onclick="openCategoryPage('${sid}', 'upcoming')" class="navy-card rounded-xl overflow-hidden cursor-pointer shadow-md">
+            ${s.banner ? `<img src="${s.banner}" class="w-full h-24 object-cover" />` : `<div class="h-24 bg-gradient-to-br from-blue-600 to-indigo-800 flex items-center justify-center font-extrabold text-sm px-2 text-center">${s.name}</div>`}
+            <div class="px-2.5 py-2 flex justify-between items-center text-[11px] font-bold">
+              <span class="truncate uppercase">${s.name}</span>
+              <span class="text-emerald-400 shrink-0 ml-1">● ${count}</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Open Category Contests Page (Photo 1)
+    window.openCategoryPage = (catId, tab) => {
+      activeCatId = catId;
+      activeCatTab = tab || "upcoming";
+      document.getElementById("catPageTitle").textContent = catId === "ALL" ? "ALL MATCHES" : (sectionsMap[catId]?.name || "CATEGORY");
+      document.getElementById("screen-home").classList.add("hidden-s");
+      document.getElementById("mainHeader").classList.add("hidden-s");
+      document.getElementById("screen-category").classList.remove("hidden-s");
+      window.switchCatTab(activeCatTab);
+    };
+
+    window.goHome = () => {
+      document.getElementById("screen-category").classList.add("hidden-s");
+      document.getElementById("screen-home").classList.remove("hidden-s");
+      document.getElementById("mainHeader").classList.remove("hidden-s");
+    };
+
+    window.switchCatTab = (tab) => {
+      activeCatTab = tab;
+      ["ongoing","upcoming","completed"].forEach(t => {
+        document.getElementById("catTab-" + t).className = t === tab ? "py-3 tab-active" : "py-3 text-gray-400";
+      });
+      renderCategoryMatches();
+    };
+
+    function renderCategoryMatches() {
+      const box = document.getElementById("catMatchesList");
+      const arr = Object.keys(matchesMap).reverse().map(id => ({ id, ...matchesMap[id] })).filter(m => {
+        const ph = getMatchPhase(m);
+        if (ph === "banned") return false;
+        if (activeCatId !== "ALL" && m.sectionId !== activeCatId) return false;
+        return ph === activeCatTab;
+      });
+      if (!arr.length) {
+        box.innerHTML = `<div class="navy-card rounded-xl p-6 text-center text-xs text-gray-400">No ${activeCatTab} contests in this category.</div>`;
+        return;
+      }
+      box.innerHTML = arr.map(m => {
+        const maxSpots = Number(m.maxSpots || 20);
+        const joinedCount = Object.keys(m.joinedMembers || {}).length;
+        const leftSpots = Math.max(0, maxSpots - joinedCount);
+        const pct = Math.min(100, Math.round((joinedCount / maxSpots) * 100));
+        const isFull = leftSpots === 0;
+        const banner = m.imageUrl || sectionsMap[m.sectionId]?.banner || "";
+        const timeStr = m.startTimestamp ? new Date(Number(m.startTimestamp)).toLocaleString() : "TBA";
+
+        return `
+          <div onclick="openDetail('${m.id}')" class="bg-white text-gray-900 rounded-2xl overflow-hidden shadow-lg cursor-pointer">
+            ${banner ? `<img src="${banner}" class="w-full h-44 object-cover" />` : ""}
+            <div class="p-4 space-y-3">
+              <div>
+                <h3 class="font-extrabold text-base text-[#0f2547] leading-snug">${m.title}</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Time : ${timeStr}</p>
+              </div>
+
+              <div class="grid grid-cols-3 text-center pt-1">
+                <div>
+                  <p class="text-[10px] font-bold text-gray-500 uppercase">Prize Pool</p>
+                  <p class="font-extrabold text-sm flex items-center justify-center gap-1 mt-0.5">
+                    <span class="w-4 h-4 rounded-full bg-yellow-400 text-[#0a1730] text-[9px] flex items-center justify-center">₹</span>${m.prize || 0}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold text-gray-500 uppercase">Per Kill</p>
+                  <p class="font-extrabold text-sm flex items-center justify-center gap-1 mt-0.5">
+                    <span class="w-4 h-4 rounded-full bg-yellow-400 text-[#0a1730] text-[9px] flex items-center justify-center">₹</span>${m.perKill || 0}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold text-gray-500 uppercase">Entry Fee</p>
+                  <p class="font-extrabold text-sm flex items-center justify-center gap-1 mt-0.5">
+                    <span class="w-4 h-4 rounded-full bg-yellow-400 text-[#0a1730] text-[9px] flex items-center justify-center">₹</span>${m.entry || 0}
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 text-center text-[11px] font-bold text-[#0f2547] border-t border-gray-100 pt-2">
+                <div><p class="text-[10px] text-gray-400">TYPE</p><p>${sectionsMap[m.sectionId]?.name || "BR"}</p></div>
+                <div><p class="text-[10px] text-gray-400">ENTRY/PLAYER</p><p>${m.entry || 0}</p></div>
+                <div><p class="text-[10px] text-gray-400">MAP</p><p>${m.map || "BERMUDA"}</p></div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <div class="flex-1">
+                  <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden mb-1">
+                    <div class="h-full ${isFull ? 'bg-red-600' : 'bg-blue-600'}" style="width:${pct}%"></div>
+                  </div>
+                  <div class="flex justify-between text-[11px] font-bold">
+                    <span class="${isFull ? 'text-red-600' : 'text-blue-600'}">Only ${leftSpots} Spot Left</span>
+                    <span class="text-gray-700">${joinedCount}/${maxSpots}</span>
+                  </div>
+                </div>
+                <button class="px-5 py-2.5 rounded-xl font-bold text-xs text-white ${isFull ? 'bg-sky-300' : 'bg-blue-600'}">
+                  ${isFull ? 'Joining Full' : 'Join Now'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Match Detail Page
+    window.openDetail = (id) => {
+      activeMatchId = id;
+      document.getElementById("screen-category").classList.add("hidden-s");
+      document.getElementById("screen-detail").classList.remove("hidden-s");
+      window.switchDetailTab("desc");
+      refreshDetailView();
+    };
+
+    function refreshDetailView() {
+      const m = matchesMap[activeMatchId];
+      if (!m) return;
+      document.getElementById("detTopTitle").textContent = m.title;
+      document.getElementById("detMatchTitle").textContent = m.title;
+      document.getElementById("detMap").textContent = m.map || "BERMUDA";
+      document.getElementById("detEntry").textContent = "₹" + (m.entry || 0);
+      document.getElementById("detPaid").textContent = Number(m.entry) > 0 ? "PAID" : "FREE";
+      document.getElementById("detType").textContent = sectionsMap[m.sectionId]?.name || "BR";
+      document.getElementById("detSchedule").textContent = m.startTimestamp ? new Date(Number(m.startTimestamp)).toLocaleString() : "TBA";
+      document.getElementById("detPrizeText").textContent = `Prize Pool: ₹${m.prize || 0}  •  Per Kill: ₹${m.perKill || 0}`;
+
+      const img = document.getElementById("detBannerImg");
+      const banner = m.imageUrl || sectionsMap[m.sectionId]?.banner || "";
+      if (banner) { img.src = banner; document.getElementById("detBannerWrap").classList.remove("hidden-s"); }
+      else { document.getElementById("detBannerWrap").classList.add("hidden-s"); }
+
+      const membersObj = m.joinedMembers || {};
+      const memberKeys = Object.keys(membersObj);
+      document.getElementById("joinedMembersList").innerHTML = memberKeys.length
+        ? memberKeys.map((k, idx) => `<div class="py-2 border-b border-gray-100">• Team: ${idx + 1}, Pos: A - ${membersObj[k].ign || membersObj[k].name}</div>`).join("")
+        : `<p class="text-xs text-gray-500 text-center py-8">Abhi kisi ne join nahi kiya hai.</p>`;
+
+      const hasJoined = currentUser && memberKeys.some(k => membersObj[k].uid === currentUser.uid);
+      const joinBtn = document.getElementById("detJoinActionBtn");
+      const roomBox = document.getElementById("detRoomUnlocked");
+
+      if (hasJoined) {
+        joinBtn.textContent = "JOINED ✓";
+        joinBtn.className = "w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm uppercase shadow";
+        joinBtn.disabled = true;
+        roomBox.classList.remove("hidden-s");
+        if (m.roomId && m.roomId.trim() !== "") {
+          document.getElementById("roomEmptyMsg").classList.add("hidden-s");
+          document.getElementById("roomValuesBox").classList.remove("hidden-s");
+          document.getElementById("detRoomId").textContent = m.roomId;
+          document.getElementById("detRoomPass").textContent = m.roomPass || "-";
+        } else {
+          document.getElementById("roomEmptyMsg").classList.remove("hidden-s");
+          document.getElementById("roomValuesBox").classList.add("hidden-s");
+        }
+      } else {
+        joinBtn.textContent = "JOIN MATCH";
+        joinBtn.className = "w-full bg-blue-600 text-white font-extrabold py-3 rounded-xl text-sm uppercase shadow";
+        joinBtn.disabled = false;
+        roomBox.classList.add("hidden-s");
+      }
+
+      if (m.resultNote) {
+        document.getElementById("detResultBox").classList.remove("hidden-s");
+        document.getElementById("detResultText").textContent = m.resultNote;
+      } else {
+        document.getElementById("detResultBox").classList.add("hidden-s");
+      }
+    }
+
+    window.joinCurrentMatch = async () => {
+      if (!currentUser || !activeMatchId) return;
+      await push(ref(db, `tournaments/${activeMatchId}/joinedMembers`), {
+        uid: currentUser.uid,
+        name: userProfile.name || "Player",
+        ign: userProfile.ign || userProfile.name || "Player"
+      });
+      alert("Match Joined! Ab aapko Room ID & Password yahan dikhega.");
+    };
+
+    window.switchDetailTab = (tab) => {
+      const isDesc = tab === "desc";
+      document.getElementById("detTabDesc").classList.toggle("hidden-s", !isDesc);
+      document.getElementById("detTabMembers").classList.toggle("hidden-s", isDesc);
+      document.getElementById("subTabDesc").className = isDesc ? "py-3 border-b-2 border-cyan-400 text-cyan-300" : "py-3 border-b-2 border-transparent text-gray-300";
+      document.getElementById("subTabMembers").className = !isDesc ? "py-3 border-b-2 border-cyan-400 text-cyan-300" : "py-3 border-b-2 border-transparent text-gray-300";
+    };
+
+    window.closeDetail = () => {
+      activeMatchId = null;
+      document.getElementById("screen-detail").classList.add("hidden-s");
+      document.getElementById("screen-category").classList.remove("hidden-s");
+    };
+
+    window.copyText = (id) => {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      alert("Copied!");
+    };
+  </script>
+</body>
+</html>
